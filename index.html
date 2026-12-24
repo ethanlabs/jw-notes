@@ -240,7 +240,12 @@
       <div class="outline-bar">
         <button class="outline-btn primary" id="fetchMidweekBtn" type="button">주간집회 개요</button>
         <button class="outline-btn primary" id="fetchWeekendBtn" type="button">주말집회 개요</button>
+        <button class="outline-btn" id="toggleConvBtn" type="button">대회 개요</button>
         <span style="font-size:11px; color:var(--text-sub); align-self:center; margin-left:2px;">2026~2027.06 내장</span>
+      </div>
+      <div class="outline-url-row" id="convPickerRow">
+        <select class="select" id="convSelect" style="height:40px; font-size:14px; flex:1 1 auto;"></select>
+        <button class="outline-btn primary" id="loadConvBtn" type="button" style="min-height:40px; flex:0 0 auto;">넣기</button>
       </div>
       <div class="outline-status" id="outlineStatus">
         <span id="outlineStatusText"></span>
@@ -690,9 +695,48 @@
         }
       }
 
+      let conventionsCache = null;
+
+      async function toggleConvPicker() {
+        const row = $('convPickerRow');
+        row.classList.toggle('show');
+        if (!row.classList.contains('show')) return;
+        if (!conventionsCache) {
+          try {
+            const res = await fetch('./conventions.json');
+            const data = await res.json();
+            if (!res.ok) throw new Error('대회 목록 오류');
+            conventionsCache = data.items || [];
+            $('convSelect').innerHTML = conventionsCache.map((it, i) =>
+              `<option value="${i}">${escapeHtml(it.label || it.title)}</option>`
+            ).join('');
+          } catch (err) {
+            showToast(err.message || '대회 목록을 불러오지 못했어요.');
+          }
+        }
+      }
+
+      function applySelectedConvention() {
+        if (!conventionsCache || !conventionsCache.length) return;
+        const idx = Number($('convSelect').value || 0);
+        const item = conventionsCache[idx];
+        if (!item) return;
+        $('noteCategory').value = 'convention';
+        $('noteTitle').value = (item.title || item.label || '대회 노트').slice(0, 120);
+        draftBlocks = Array.isArray(item.blocks) ? item.blocks.map(b => ({ ...b })) : [];
+        draftSourceUrl = item.sourceUrl || '';
+        blocksMode = draftBlocks.length > 0;
+        $('noteContent').value = blocksToText(draftBlocks);
+        renderOutlineBlocks();
+        setOutlineStatus(`대회 항목 ${draftBlocks.filter(b => b.type === 'item').length}개 불러옴`, draftSourceUrl);
+        $('convPickerRow').classList.remove('show');
+        showToast('대회 개요를 불러왔어요!');
+      }
+
       function openEditor(id) {
         editingId = id;
         $('deleteConfirmBar').classList.remove('show');
+        $('convPickerRow').classList.remove('show');
         const all = loadAllNotes();
         const found = id ? all.find(n => n.id === id) : null;
 
@@ -806,6 +850,8 @@
         $('saveNoteBtn').onclick = saveCurrentNote;
         $('fetchMidweekBtn').onclick = () => loadWolOutline('midweek');
         $('fetchWeekendBtn').onclick = () => loadWolOutline('weekend');
+        $('toggleConvBtn').onclick = toggleConvPicker;
+        $('loadConvBtn').onclick = applySelectedConvention;
 
         $('toggleBlocksModeBtn').onclick = () => {
           if (blocksMode) $('noteContent').value = blocksToText(draftBlocks);
