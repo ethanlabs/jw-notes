@@ -247,7 +247,8 @@
       <div class="outline-url-row" id="talkLockRow" style="flex-direction:column; padding:10px; border-radius:12px; background:rgba(47,59,76,0.32); border:1px solid rgba(99,134,179,0.35);">
         <div style="font-size:12px; color:#dbe7f7; font-weight:600;">🔒 공개 강연 개요는 AES-256-GCM으로 암호화되어 있어요</div>
         <div style="display:flex; gap:6px; margin-top:6px;">
-          <input class="input" id="talkPasswordInput" type="password" placeholder="비밀번호 입력" autocomplete="current-password" style="height:40px; font-size:14px; flex:1 1 auto;">
+          <input class="input" id="talkPasswordInput" type="password" placeholder="비밀번호 입력 (한글은 '보기' 누르고 입력)" autocomplete="current-password" style="height:40px; font-size:16px; flex:1 1 auto;">
+          <button class="outline-btn" id="toggleTalkPwVisBtn" type="button" style="min-height:40px; flex:0 0 auto; font-size:12px;">보기</button>
           <button class="outline-btn primary" id="unlockTalkBtn" type="button" style="min-height:40px; flex:0 0 auto;">열기</button>
         </div>
         <label style="display:flex; align-items:center; gap:6px; margin-top:6px; font-size:12px; color:var(--text-sub); cursor:pointer;">
@@ -1044,6 +1045,13 @@
         $('fetchMidweekBtn').onclick = () => loadWolOutline('midweek');
         $('fetchWeekendBtn').onclick = () => loadWolOutline('weekend');
         $('toggleTalkBtn').onclick = toggleTalkPicker;
+        $('toggleTalkPwVisBtn').onclick = () => {
+          const inp = $('talkPasswordInput');
+          const showing = inp.type === 'text';
+          inp.type = showing ? 'password' : 'text';
+          $('toggleTalkPwVisBtn').textContent = showing ? '보기' : '숨김';
+          inp.focus();
+        };
         $('unlockTalkBtn').onclick = handleUnlockTalks;
         $('talkPasswordInput').onkeydown = e => { if (e.key === 'Enter') handleUnlockTalks(); };
         $('lockTalkBtn').onclick = handleLockTalks;
