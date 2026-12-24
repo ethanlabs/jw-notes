@@ -240,8 +240,30 @@
       <div class="outline-bar">
         <button class="outline-btn primary" id="fetchMidweekBtn" type="button">주간집회 개요</button>
         <button class="outline-btn primary" id="fetchWeekendBtn" type="button">주말집회 개요</button>
+        <button class="outline-btn" id="toggleTalkBtn" type="button">공개 강연 🔒</button>
         <button class="outline-btn" id="toggleConvBtn" type="button">대회 개요</button>
         <span style="font-size:11px; color:var(--text-sub); align-self:center; margin-left:2px;">2026~2027.06 내장</span>
+      </div>
+      <div class="outline-url-row" id="talkLockRow" style="flex-direction:column; padding:10px; border-radius:12px; background:rgba(47,59,76,0.32); border:1px solid rgba(99,134,179,0.35);">
+        <div style="font-size:12px; color:#dbe7f7; font-weight:600;">🔒 공개 강연 개요는 AES-256-GCM으로 암호화되어 있어요</div>
+        <div style="display:flex; gap:6px; margin-top:6px;">
+          <input class="input" id="talkPasswordInput" type="password" placeholder="비밀번호 입력" autocomplete="current-password" style="height:40px; font-size:14px; flex:1 1 auto;">
+          <button class="outline-btn primary" id="unlockTalkBtn" type="button" style="min-height:40px; flex:0 0 auto;">열기</button>
+        </div>
+        <label style="display:flex; align-items:center; gap:6px; margin-top:6px; font-size:12px; color:var(--text-sub); cursor:pointer;">
+          <input type="checkbox" id="rememberTalkPw" checked style="width:15px; height:15px; accent-color:var(--accent);"> 이 기기에서만 기억하기
+        </label>
+        <div id="talkUnlockError" style="display:none; font-size:12px; color:#ff8a8a; margin-top:4px;"></div>
+      </div>
+      <div class="outline-url-row" id="talkPickerRow" style="flex-direction:column;">
+        <div style="display:flex; gap:6px;">
+          <input class="input" id="talkSearchInput" type="search" placeholder="강연 번호 또는 제목 검색 (예: 17, 믿음, 가족)" style="height:40px; font-size:14px; flex:1 1 auto;">
+          <button class="outline-btn" id="lockTalkBtn" type="button" style="min-height:40px; flex:0 0 auto; font-size:11px;">잠금</button>
+        </div>
+        <div style="display:flex; gap:6px; margin-top:6px;">
+          <select class="select" id="talkSelect" style="height:40px; font-size:14px; flex:1 1 auto;"></select>
+          <button class="outline-btn primary" id="loadTalkBtn" type="button" style="min-height:40px; flex:0 0 auto;">넣기</button>
+        </div>
       </div>
       <div class="outline-url-row" id="convPickerRow">
         <select class="select" id="convSelect" style="height:40px; font-size:14px; flex:1 1 auto;"></select>
@@ -743,10 +765,171 @@
         showToast('대회 개요를 불러왔어요!');
       }
 
+      const TALK_PW_KEY = 'jw_notes_talk_pw_v1';
+      let publicTalkData = null; // { talks: [...], outlines: { "1": [...] } }
+
+      function b64ToBytes(b64) {
+        const bin = atob(b64);
+        const out = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+        return out;
+      }
+
+      async function decryptPublicTalks(password) {
+        const res = await fetch('./public_talks.enc?t=' + Date.now(), { cache: 'no-store' });
+        if (!res.ok) throw new Error('암호화된 공개 강연 파일을 불러오지 못했어요.');
+        const pkg = await res.json();
+        const salt = b64ToBytes(pkg.salt);
+        const iv = b64ToBytes(pkg.iv);
+        const ct = b64ToBytes(pkg.ct);
+        const enc = new TextEncoder();
+        const keyMaterial = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveKey']);
+        const key = await crypto.subtle.deriveKey(
+          { name: 'PBKDF2', salt, iterations: pkg.iter || 310000, hash: 'SHA-256' },
+          keyMaterial,
+          { name: 'AES-GCM', length: 256 },
+          false,
+          ['decrypt']
+        );
+        const plainBuf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ct);
+        const text = new TextDecoder('utf-8').decode(plainBuf);
+        return JSON.parse(text);
+      }
+
+      function renderTalkOptions(q) {
+        if (!publicTalkData || !publicTalkData.talks) return;
+        const kw = (q || '').trim().toLowerCase();
+        const filtered = kw
+          ? publicTalkData.talks.filter(t => String(t.num).includes(kw) || t.title.toLowerCase().includes(kw))
+          : publicTalkData.talks;
+        $('talkSelect').innerHTML = filtered.length
+          ? filtered.map(t => `<option value="${t.num}">${t.num}. ${escapeHtml(t.title)}</option>`).join('')
+          : '<option value="">검색 결과 없음</option>';
+      }
+
+      function updateTalkBtnLabel() {
+        $('toggleTalkBtn').textContent = publicTalkData ? '공개 강연 🔓' : '공개 강연 🔒';
+      }
+
+      async function toggleTalkPicker() {
+        const lockRow = $('talkLockRow');
+        const pickRow = $('talkPickerRow');
+        $('convPickerRow').classList.remove('show');
+        $('talkUnlockError').style.display = 'none';
+
+        if (publicTalkData) {
+          pickRow.classList.toggle('show');
+          lockRow.classList.remove('show');
+          return;
+        }
+
+        // Try saved device password first
+        const savedPw = localStorage.getItem(TALK_PW_KEY);
+        if (savedPw) {
+          $('toggleTalkBtn').disabled = true;
+          $('toggleTalkBtn').textContent = '복호화 중...';
+          try {
+            publicTalkData = await decryptPublicTalks(savedPw);
+            renderTalkOptions('');
+            updateTalkBtnLabel();
+            pickRow.classList.add('show');
+            lockRow.classList.remove('show');
+            return;
+          } catch (_) {
+            localStorage.removeItem(TALK_PW_KEY);
+            updateTalkBtnLabel();
+          } finally {
+            $('toggleTalkBtn').disabled = false;
+          }
+        }
+        lockRow.classList.toggle('show');
+        pickRow.classList.remove('show');
+      }
+
+      async function handleUnlockTalks() {
+        const pw = ($('talkPasswordInput').value || '').trim();
+        const errEl = $('talkUnlockError');
+        errEl.style.display = 'none';
+        if (!pw) {
+          errEl.textContent = '비밀번호를 입력해 주세요.';
+          errEl.style.display = 'block';
+          return;
+        }
+        const btn = $('unlockTalkBtn');
+        btn.disabled = true;
+        btn.textContent = '여는 중...';
+        try {
+          publicTalkData = await decryptPublicTalks(pw);
+          if ($('rememberTalkPw').checked) {
+            localStorage.setItem(TALK_PW_KEY, pw);
+          } else {
+            localStorage.removeItem(TALK_PW_KEY);
+          }
+          $('talkPasswordInput').value = '';
+          renderTalkOptions('');
+          updateTalkBtnLabel();
+          $('talkLockRow').classList.remove('show');
+          $('talkPickerRow').classList.add('show');
+          showToast('공개 강연 194개를 복호화했어요!');
+        } catch (_) {
+          errEl.textContent = '비밀번호가 맞지 않아요. 다시 확인해 주세요.';
+          errEl.style.display = 'block';
+        } finally {
+          btn.disabled = false;
+          btn.textContent = '열기';
+        }
+      }
+
+      function handleLockTalks() {
+        publicTalkData = null;
+        localStorage.removeItem(TALK_PW_KEY);
+        $('talkPickerRow').classList.remove('show');
+        $('talkLockRow').classList.remove('show');
+        updateTalkBtnLabel();
+        showToast('공개 강연을 다시 잠갔어요.');
+      }
+
+      function applySelectedPublicTalk() {
+        if (!publicTalkData) return;
+        const num = String($('talkSelect').value || '');
+        const talk = publicTalkData.talks.find(t => String(t.num) === num);
+        if (!talk) return;
+        const rawBlocks = (publicTalkData.outlines && publicTalkData.outlines[num]) || [];
+        const cloned = rawBlocks.map(b => ({ ...b, note: '' }));
+        const talkLabel = `${talk.num}번 · ${talk.title}`;
+        const talkBlocks = cloned.length
+          ? [
+              { type: 'section', text: `공개 강연 — ${talkLabel}` },
+              ...cloned
+            ]
+          : [
+              { type: 'section', text: `공개 강연 — ${talkLabel}` },
+              { type: 'item', text: '연사 · 회중', note: '' },
+              { type: 'item', text: '주요 성구 · 핵심 요점', note: '' }
+            ];
+        if (draftBlocks.some(b => b.text === '파수대 연구')) {
+          const wtIdx = draftBlocks.findIndex(b => b.text === '파수대 연구');
+          draftBlocks = [...talkBlocks, ...draftBlocks.slice(wtIdx)];
+        } else {
+          draftBlocks = talkBlocks;
+          if (!$('noteTitle').value.trim()) $('noteTitle').value = `공개 강연 ${talkLabel}`.slice(0, 120);
+          $('noteCategory').value = 'talk';
+        }
+        blocksMode = true;
+        $('noteContent').value = blocksToText(draftBlocks);
+        renderOutlineBlocks();
+        setOutlineStatus(`공개 강연 ${talk.num}번 개요 ${cloned.length}개 항목 불러옴`, '');
+        $('talkPickerRow').classList.remove('show');
+        showToast(`${talk.num}번 공개 강연 개요를 넣었어요!`);
+      }
+
       function openEditor(id) {
         editingId = id;
         $('deleteConfirmBar').classList.remove('show');
         $('convPickerRow').classList.remove('show');
+        $('talkLockRow').classList.remove('show');
+        $('talkPickerRow').classList.remove('show');
+        updateTalkBtnLabel();
         const all = loadAllNotes();
         const found = id ? all.find(n => n.id === id) : null;
 
@@ -860,6 +1043,12 @@
         $('saveNoteBtn').onclick = saveCurrentNote;
         $('fetchMidweekBtn').onclick = () => loadWolOutline('midweek');
         $('fetchWeekendBtn').onclick = () => loadWolOutline('weekend');
+        $('toggleTalkBtn').onclick = toggleTalkPicker;
+        $('unlockTalkBtn').onclick = handleUnlockTalks;
+        $('talkPasswordInput').onkeydown = e => { if (e.key === 'Enter') handleUnlockTalks(); };
+        $('lockTalkBtn').onclick = handleLockTalks;
+        $('talkSearchInput').oninput = e => renderTalkOptions(e.target.value);
+        $('loadTalkBtn').onclick = applySelectedPublicTalk;
         $('toggleConvBtn').onclick = toggleConvPicker;
         $('loadConvBtn').onclick = applySelectedConvention;
 
