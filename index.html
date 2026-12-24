@@ -667,7 +667,7 @@
         setOutlineStatus('개요 데이터를 불러오는 중...', '');
         try {
           if (!bundledOutlinesCache) {
-            const res = await fetch('./outlines.json');
+            const res = await fetch('./outlines.json?t=' + Date.now(), { cache: 'no-store' });
             if (!res.ok) throw new Error('내장 개요 파일(outlines.json)을 불러오지 못했어요.');
             bundledOutlinesCache = await res.json();
           }
@@ -703,7 +703,7 @@
         if (!row.classList.contains('show')) return;
         if (!conventionsCache) {
           try {
-            const res = await fetch('./conventions.json');
+            const res = await fetch('./conventions.json?t=' + Date.now(), { cache: 'no-store' });
             const data = await res.json();
             if (!res.ok) throw new Error('대회 목록 오류');
             conventionsCache = data.items || [];
