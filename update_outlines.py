@@ -111,6 +111,66 @@ def extract_article_blocks(page_html: str, kind: str):
     return title, subtitle, blocks
 
 
+
+def extract_cbs_questions(cbs_html: str):
+    art_m = re.search(r"<article[^>]*>(.*?)</article>", cbs_html, re.S)
+    body = art_m.group(1) if art_m else cbs_html
+    body = re.sub(r"<(script|style|noscript|textarea|button|svg)[^>]*>.*?</\1>", "", body, flags=re.S | re.I)
+    out = []
+    seen = set()
+    h1_m = re.search(r"<h1[^>]*>(.*?)</h1>", body, re.S | re.I)
+    if h1_m:
+        h1_txt = clean_text(h1_m.group(1))
+        if h1_txt:
+            out.append({"type": "meta", "text": f"📖 {h1_txt}"})
+            seen.add(h1_txt)
+    in_study = False
+    study_kw = ("토의해 보십시오", "더 깊이 알아보기", "교훈점 적용하기", "시야를 넓혀 생각해 보기", "더 찾아보기", "질문", "복습", "어떻게 생각합니까", "핵심 요점", "결론")
+    skip_kw = ("성경 기록을 읽어 보십시오", "단일 왕국", "분열된 왕국", "바빌론 유배", "유배 기간 이후", "주요 사건")
+    for m in re.finditer(r"<(h[2-4]|p|li)(\b[^>]*)>(.*?)</\1>", body, re.S | re.I):
+        tag = m.group(1).lower()
+        attrs = m.group(2) or ""
+        if re.search(r'class="[^"]*\b(scalableui|altCaption|imgCaption|figcaption|footnote|credit)\b', attrs, re.I):
+            continue
+        txt = clean_text(m.group(3))
+        if not txt or txt in seen or "BiblePlaces.com" in txt or "©" in txt:
+            continue
+        if tag in ("h2", "h3", "h4"):
+            if any(k in txt for k in skip_kw):
+                in_study = False
+                continue
+            if any(k in txt for k in study_kw):
+                in_study = True
+                out.append({"type": "meta", "text": f"▸ {txt}"})
+                seen.add(txt)
+            else:
+                in_study = False
+            continue
+        if in_study or ("?" in txt and len(txt) <= 180):
+            cleaned = re.sub(r"\s*삽화\s*[가-힣a-zA-Z]+.*$", "", txt, flags=re.S).strip()
+            if cleaned and cleaned not in seen and len(cleaned) <= 260:
+                if in_study or tag == "li" or cleaned.endswith("?") or cleaned.endswith("까?") or cleaned.endswith("요?"):
+                    out.append({"type": "item", "text": cleaned, "note": ""})
+                    seen.add(cleaned)
+        if len(out) >= 40:
+            break
+    return out
+
+
+def fetch_cbs_subblocks(mwb_html: str):
+    m = re.search(r"회중 성서 연구.*?(?=<h3[^>]*>.*?(?:맺음말|노래)|</article>)", mwb_html, re.S)
+    if not m:
+        return []
+    hrefs = list(dict.fromkeys(re.findall(r'href="(/ko/wol/pc/r8/lp-ko/\d+/\d+/\d+)"', m.group(0))))
+    res = []
+    for href in hrefs[:4]:
+        try:
+            res.extend(extract_cbs_questions(fetch_html("https://wol.jw.org" + href)))
+        except Exception:
+            continue
+    return res
+
+
 def main():
     if OUT_PATH.exists():
         data = json.loads(OUT_PATH.read_text(encoding="utf-8"))
@@ -152,6 +212,15 @@ def main():
             try:
                 ph = fetch_html("https://wol.jw.org" + lnk)
                 title, subtitle, blocks = extract_article_blocks(ph, kind)
+                if kind == "midweek" and blocks:
+                    cbs_sub = fetch_cbs_subblocks(ph)
+                    if cbs_sub:
+                        ins = len(blocks)
+                        for i, b in enumerate(blocks):
+                            if b.get("type") == "heading" and "맺음말" in b.get("text", ""):
+                                ins = i
+                                break
+                        blocks = blocks[:ins] + cbs_sub + blocks[ins:]
                 if blocks:
                     entry[kind] = {
                         "title": title,
