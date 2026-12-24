@@ -4,15 +4,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
   <meta name="author" content="전윤상">
-  <title>JW Notes</title>
   <meta name="theme-color" content="#2F3B4C">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="JW Notes">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="icon.svg">
-  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+  <title>JW Notes</title>
   <style>
     :root {
       --bg: #F5F6F8;
@@ -48,7 +47,7 @@
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif; }
-    body { padding-bottom: calc(22px + env(safe-area-inset-bottom)); }
+    body { padding-bottom: calc(92px + env(safe-area-inset-bottom)); }
     .app { max-width: 720px; margin: 0 auto; padding: calc(14px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 16px calc(14px + env(safe-area-inset-left)); }
 
     /* Header */
@@ -115,6 +114,27 @@
     input[type="date"].input { -webkit-appearance: none; appearance: none; padding: 0 12px; line-height: 44px; text-align: left; }
     input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin: 0; line-height: 44px; height: 44px; }
     .editor-body { overflow-x: hidden; }
+    .outline-bar { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; }
+    .outline-btn { min-height: 36px; border-radius: 10px; border: 1px solid rgba(99, 134, 179, 0.45); background: rgba(47, 59, 76, 0.42); color: #dbe7f7; font-size: 12px; font-weight: 700; padding: 0 11px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
+    .outline-btn:active { transform: scale(0.98); }
+    .outline-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .outline-btn:disabled { opacity: 0.6; }
+    .outline-url-row { display: none; gap: 6px; margin-top: 8px; }
+    .outline-url-row.show { display: flex; }
+    .outline-status { display: none; margin-top: 8px; font-size: 12px; color: var(--text-sub); align-items: center; justify-content: space-between; gap: 8px; }
+    .outline-status.show { display: flex; }
+    .outline-blocks { display: none; flex-direction: column; gap: 8px; margin-top: 8px; }
+    .outline-blocks.show { display: flex; }
+    .ob-section { margin-top: 10px; padding: 6px 10px; border-radius: 8px; background: rgba(47, 59, 76, 0.55); border-left: 3px solid #6b91c4; color: #e8eef7; font-size: 14px; font-weight: 800; }
+    .ob-heading { margin-top: 6px; color: #f0f4fa; font-size: 14px; font-weight: 700; line-height: 1.4; }
+    .ob-meta { color: var(--text-sub); font-size: 13px; line-height: 1.45; padding: 0 2px; }
+    .ob-item { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 10px 11px; display: flex; flex-direction: column; gap: 7px; }
+    .ob-item-text { font-size: 14px; line-height: 1.48; color: var(--text); font-weight: 500; word-break: keep-all; }
+    .ob-note { width: 100%; min-height: 44px; border-radius: 9px; border: 1px dashed rgba(140, 160, 190, 0.35); background: rgba(15, 20, 28, 0.55); color: var(--text); font-size: 16px; font-family: inherit; line-height: 1.45; padding: 8px 10px; resize: vertical; }
+    .ob-note:focus { outline: none; border-style: solid; border-color: #6b91c4; }
+    .content-mode-row { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; margin-bottom: 6px; }
+    .content-mode-row .field-label { margin: 0; }
+    .mode-chip { font-size: 11px; font-weight: 700; padding: 4px 9px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text-sub); cursor: pointer; }
     .textarea { min-height: 220px; line-height: 1.62; resize: vertical; }
     .input:focus, .select:focus, .textarea:focus { outline: 2px solid var(--accent); border-color: transparent; }
 
@@ -142,11 +162,11 @@
     .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
 
     /* Toast */
-    .toast { position: fixed; left: 50%; bottom: calc(34px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: #181C22; color: #FFFFFF; padding: 10px 16px; border-radius: 999px; font-size: 13px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 60; white-space: nowrap; }
+    .toast { position: fixed; left: 50%; bottom: calc(88px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: #181C22; color: #FFFFFF; padding: 10px 16px; border-radius: 999px; font-size: 13px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 60; white-space: nowrap; }
     .toast.show { opacity: 0.96; }
 
     /* FAB */
-    .fab { position: fixed; right: calc(16px + env(safe-area-inset-right)); bottom: calc(22px + env(safe-area-inset-bottom)); min-height: 50px; padding: 0 18px; border-radius: 999px; border: none; background: var(--accent); color: var(--accent-text); font-size: 15px; font-weight: 700; box-shadow: 0 8px 22px rgba(20, 28, 40, 0.24); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; z-index: 20; }
+    .fab { position: fixed; right: calc(16px + env(safe-area-inset-right)); bottom: calc(76px + env(safe-area-inset-bottom)); min-height: 50px; padding: 0 18px; border-radius: 999px; border: none; background: var(--accent); color: var(--accent-text); font-size: 15px; font-weight: 700; box-shadow: 0 8px 22px rgba(20, 28, 40, 0.24); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; z-index: 20; }
     .fab:active { transform: scale(0.96); }
 
     .footer { text-align: center; font-size: 12px; color: var(--text-sub); margin-top: 22px; }
@@ -217,6 +237,16 @@
         </div>
       </div>
 
+      <div class="outline-bar">
+        <button class="outline-btn primary" id="fetchMidweekBtn" type="button">주간집회 개요</button>
+        <button class="outline-btn primary" id="fetchWeekendBtn" type="button">주말집회 개요</button>
+        <span style="font-size:11px; color:var(--text-sub); align-self:center; margin-left:2px;">2026~2027.06 내장</span>
+      </div>
+      <div class="outline-status" id="outlineStatus">
+        <span id="outlineStatusText"></span>
+        <a id="outlineSourceLink" href="#" target="_blank" rel="noopener" style="color:#8bb4ec; text-decoration:none; font-weight:700; display:none;">원문 ↗</a>
+      </div>
+
       <div class="btn-row" style="margin-top:8px;">
         <button class="ghost-btn" id="applyTemplateBtn" type="button" style="font-size:13px; min-height:36px;">이 분류 템플릿 채우기</button>
         <button class="ghost-btn" id="exportNoteBtn" type="button" style="font-size:13px; min-height:36px;">TXT로 저장</button>
@@ -225,7 +255,11 @@
       <label class="field-label" for="noteTitle">제목</label>
       <input class="input" id="noteTitle" type="text" placeholder="예: 평일 집회 메모, 주간 연설 개요">
 
-      <label class="field-label" for="noteContent">내용</label>
+      <div class="content-mode-row">
+        <label class="field-label" for="noteContent">내용</label>
+        <button class="mode-chip" id="toggleBlocksModeBtn" type="button" style="display:none;">항목별 노트</button>
+      </div>
+      <div class="outline-blocks" id="outlineBlocksWrap"></div>
       <textarea class="textarea" id="noteContent" placeholder="집회 요점, 인상 깊은 질문, 개인 연구 내용을 자유롭게 적어 보세요."></textarea>
 
       <label class="field-label">성구 태그</label>
@@ -529,6 +563,133 @@
         btn.style.borderColor = draftPinned ? 'var(--star)' : 'var(--border)';
       }
 
+      function blocksToText(blocks) {
+        const lines = [];
+        (blocks || []).forEach(b => {
+          if (b.type === 'section') { lines.push(''); lines.push('■ ' + b.text); }
+          else if (b.type === 'heading') { lines.push(''); lines.push(b.text); }
+          else if (b.type === 'meta') { lines.push(b.text); }
+          else if (b.type === 'item') {
+            lines.push('• ' + b.text);
+            if (b.note && b.note.trim()) lines.push('  ↳ ' + b.note.trim());
+          }
+        });
+        return lines.join('\n').trim();
+      }
+
+      let draftBlocks = [];
+      let draftSourceUrl = '';
+      let blocksMode = false;
+
+      function syncContentModeUI() {
+        const hasBlocks = Array.isArray(draftBlocks) && draftBlocks.length > 0;
+        const toggleBtn = $('toggleBlocksModeBtn');
+        toggleBtn.style.display = hasBlocks ? 'inline-flex' : 'none';
+        if (hasBlocks && blocksMode) {
+          $('outlineBlocksWrap').classList.add('show');
+          $('noteContent').style.display = 'none';
+          toggleBtn.textContent = '일반 텍스트로 보기';
+        } else {
+          $('outlineBlocksWrap').classList.remove('show');
+          $('noteContent').style.display = 'block';
+          toggleBtn.textContent = '항목별 노트로 보기';
+        }
+      }
+
+      function renderOutlineBlocks() {
+        const wrap = $('outlineBlocksWrap');
+        if (!Array.isArray(draftBlocks) || !draftBlocks.length) {
+          wrap.innerHTML = '';
+          syncContentModeUI();
+          return;
+        }
+        wrap.innerHTML = draftBlocks.map((b, idx) => {
+          if (b.type === 'section') return `<div class="ob-section">${escapeHtml(b.text)}</div>`;
+          if (b.type === 'heading') return `<div class="ob-heading">${escapeHtml(b.text)}</div>`;
+          if (b.type === 'meta') return `<div class="ob-meta">${escapeHtml(b.text)}</div>`;
+          return `<div class="ob-item">
+            <div class="ob-item-text">${escapeHtml(b.text)}</div>
+            <textarea class="ob-note" data-bidx="${idx}" placeholder="여기에 메모...">${escapeHtml(b.note || '')}</textarea>
+          </div>`;
+        }).join('') + `<button class="ghost-btn" id="addCustomBlockBtn" type="button" style="min-height:38px; font-size:13px; margin-top:4px;">＋ 메모 칸 추가</button>`;
+
+        wrap.querySelectorAll('.ob-note').forEach(ta => {
+          ta.oninput = () => {
+            const i = Number(ta.dataset.bidx);
+            if (draftBlocks[i]) draftBlocks[i].note = ta.value;
+          };
+        });
+        const addBtn = $('addCustomBlockBtn');
+        if (addBtn) {
+          addBtn.onclick = () => {
+            draftBlocks.push({ type: 'item', text: '추가 메모', note: '' });
+            renderOutlineBlocks();
+            const list = wrap.querySelectorAll('.ob-note');
+            if (list.length) list[list.length - 1].focus();
+          };
+        }
+        syncContentModeUI();
+      }
+
+      function setOutlineStatus(msg, url) {
+        const bar = $('outlineStatus');
+        const txt = $('outlineStatusText');
+        const link = $('outlineSourceLink');
+        if (!msg) { bar.classList.remove('show'); return; }
+        bar.classList.add('show');
+        txt.textContent = msg;
+        if (url) { link.href = url; link.style.display = 'inline'; }
+        else { link.style.display = 'none'; }
+      }
+
+      let bundledOutlinesCache = null;
+
+      function getIsoWeekKey(dateStr) {
+        const parts = (dateStr || todayStr()).split('-').map(Number);
+        const dt = new Date(Date.UTC(parts[0], (parts[1] || 1) - 1, parts[2] || 1));
+        const dayNum = dt.getUTCDay() || 7;
+        dt.setUTCDate(dt.getUTCDate() + 4 - dayNum);
+        const yearStart = new Date(Date.UTC(dt.getUTCFullYear(), 0, 1));
+        const weekNo = Math.ceil((((dt - yearStart) / 86400000) + 1) / 7);
+        return `${dt.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
+      }
+
+      async function loadWolOutline(mode) {
+        const dateVal = $('noteDate').value || todayStr();
+        const weekKey = getIsoWeekKey(dateVal);
+        const btns = [$('fetchMidweekBtn'), $('fetchWeekendBtn')];
+        btns.forEach(b => b.disabled = true);
+        setOutlineStatus('개요 데이터를 불러오는 중...', '');
+        try {
+          if (!bundledOutlinesCache) {
+            const res = await fetch('./outlines.json');
+            if (!res.ok) throw new Error('내장 개요 파일(outlines.json)을 불러오지 못했어요.');
+            bundledOutlinesCache = await res.json();
+          }
+          const wk = bundledOutlinesCache.weeks && bundledOutlinesCache.weeks[weekKey];
+          const data = wk && wk[mode];
+          if (!data) {
+            throw new Error(`${weekKey} (${mode === 'midweek' ? '주간집회' : '주말집회'}) 개요가 아직 수록되지 않았어요. (2026~2027.06 수록)`);
+          }
+          if (mode === 'midweek') $('noteCategory').value = 'midweek';
+          else if (mode === 'weekend') $('noteCategory').value = 'weekend';
+          const newTitle = [data.title, data.subtitle].filter(Boolean).join(' · ');
+          if (newTitle) $('noteTitle').value = newTitle.slice(0, 120);
+          draftBlocks = Array.isArray(data.blocks) ? data.blocks.map(b => ({ ...b })) : [];
+          draftSourceUrl = data.sourceUrl || '';
+          blocksMode = draftBlocks.length > 0;
+          $('noteContent').value = blocksToText(draftBlocks);
+          renderOutlineBlocks();
+          setOutlineStatus(`${weekKey} · 항목 ${draftBlocks.filter(b => b.type === 'item').length}개 불러옴`, draftSourceUrl);
+          showToast('개요를 불러왔어요! 항목 아래에 바로 메모하세요.');
+        } catch (err) {
+          setOutlineStatus(err.message || '불러오지 못했어요.', '');
+          showToast(err.message || '불러오지 못했어요.');
+        } finally {
+          btns.forEach(b => b.disabled = false);
+        }
+      }
+
       function openEditor(id) {
         editingId = id;
         $('deleteConfirmBar').classList.remove('show');
@@ -540,24 +701,33 @@
           $('noteDate').value = found.date || todayStr();
           $('noteTitle').value = found.title || '';
           $('noteContent').value = found.content || '';
+          draftBlocks = Array.isArray(found.blocks) ? found.blocks.map(b => ({ ...b })) : [];
+          draftSourceUrl = found.sourceUrl || '';
+          blocksMode = draftBlocks.length > 0;
           draftPinned = !!found.pinned;
           draftVerses = Array.isArray(found.verses) ? [...found.verses] : [];
           draftTodos = Array.isArray(found.todos) ? found.todos.map(t => ({ text: t.text, done: !!t.done })) : [];
           $('deleteNoteBtn').style.display = 'inline-flex';
           const dt = found.updatedAt ? new Date(found.updatedAt) : null;
           $('noteUpdatedInfo').textContent = dt ? `최근 수정: ${dt.toLocaleDateString('ko-KR')} ${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}` : '';
+          setOutlineStatus(draftSourceUrl ? 'wol.jw.org 개요 연동됨' : '', draftSourceUrl);
         } else {
           $('noteCategory').value = activeCat !== 'all' ? activeCat : 'midweek';
           $('noteDate').value = todayStr();
           $('noteTitle').value = '';
           $('noteContent').value = '';
+          draftBlocks = [];
+          draftSourceUrl = '';
+          blocksMode = false;
           draftPinned = false;
           draftVerses = [];
           draftTodos = [];
           $('deleteNoteBtn').style.display = 'none';
           $('noteUpdatedInfo').textContent = '새 노트';
+          setOutlineStatus('', '');
         }
         updatePinBtn();
+        renderOutlineBlocks();
         renderEditorVerses();
         renderEditorTodos();
         $('editorOverlay').classList.add('open');
@@ -570,9 +740,12 @@
       }
 
       function saveCurrentNote() {
+        if (blocksMode && draftBlocks.length) {
+          $('noteContent').value = blocksToText(draftBlocks);
+        }
         const title = $('noteTitle').value.trim();
         const content = $('noteContent').value.trim();
-        if (!title && !content && draftVerses.length === 0 && draftTodos.length === 0) {
+        if (!title && !content && draftVerses.length === 0 && draftTodos.length === 0 && draftBlocks.length === 0) {
           showToast('제목이나 내용을 입력해 주세요.');
           return;
         }
@@ -583,6 +756,8 @@
           date: $('noteDate').value || todayStr(),
           title: title || `${catLabel($('noteCategory').value)} 메모`,
           content,
+          blocks: draftBlocks,
+          sourceUrl: draftSourceUrl,
           verses: draftVerses,
           todos: draftTodos,
           pinned: draftPinned,
@@ -629,6 +804,14 @@
         $('closeEditorBtn').onclick = closeEditor;
         $('pinToggleBtn').onclick = () => { draftPinned = !draftPinned; updatePinBtn(); };
         $('saveNoteBtn').onclick = saveCurrentNote;
+        $('fetchMidweekBtn').onclick = () => loadWolOutline('midweek');
+        $('fetchWeekendBtn').onclick = () => loadWolOutline('weekend');
+
+        $('toggleBlocksModeBtn').onclick = () => {
+          if (blocksMode) $('noteContent').value = blocksToText(draftBlocks);
+          blocksMode = !blocksMode;
+          syncContentModeUI();
+        };
 
         $('applyTemplateBtn').onclick = () => {
           const cat = $('noteCategory').value;
