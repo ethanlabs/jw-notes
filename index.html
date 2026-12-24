@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+  <meta name="author" content="전윤상">
+  <title>JW Notes</title>
+  <meta name="theme-color" content="#2F3B4C">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="JW Notes">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+  <style>
+    :root {
+      --bg: #F5F6F8;
+      --surface: #FFFFFF;
+      --surface-2: #F0F2F5;
+      --text: #181C22;
+      --text-sub: #5D6674;
+      --border: #E4E7EC;
+      --accent: #2F3B4C;
+      --accent-soft: #EBF0F5;
+      --accent-text: #FFFFFF;
+      --star: #D97706;
+      --danger: #C2410C;
+      --danger-soft: #FFF1EB;
+      --radius: 16px;
+      --radius-sm: 11px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0F1216;
+        --surface: #181C22;
+        --surface-2: #222831;
+        --text: #F2F4F7;
+        --text-sub: #9AA3B2;
+        --border: #2B323D;
+        --accent: #607898;
+        --accent-soft: #1E2836;
+        --accent-text: #FFFFFF;
+        --star: #F59E0B;
+        --danger: #FB923C;
+        --danger-soft: #2B1A12;
+      }
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif; }
+    body { padding-bottom: calc(22px + env(safe-area-inset-bottom)); }
+    .app { max-width: 720px; margin: 0 auto; padding: calc(14px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 16px calc(14px + env(safe-area-inset-left)); }
+
+    /* Header */
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-title { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; margin: 0; }
+    .brand-sub { font-size: 12px; color: var(--text-sub); margin-top: 1px; }
+    .icon-btn { min-width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); color: var(--text); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; font-size: 16px; }
+    .icon-btn:active { transform: scale(0.96); }
+    .primary-btn { min-height: 44px; padding: 0 16px; border-radius: 12px; border: none; background: var(--accent); color: var(--accent-text); font-size: 15px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+    .primary-btn:active { transform: scale(0.97); opacity: 0.92; }
+    .ghost-btn { min-height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 14px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+    .ghost-btn:active { transform: scale(0.97); }
+    .danger-btn { min-height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--danger); background: var(--danger-soft); color: var(--danger); font-size: 14px; font-weight: 600; cursor: pointer; }
+
+    /* Search */
+    .search-wrap { position: relative; margin-bottom: 10px; }
+    .search-input { width: 100%; min-height: 44px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); color: var(--text); padding: 10px 40px 10px 14px; font-size: 16px; font-family: inherit; }
+    .search-input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+    .search-clear { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 32px; height: 32px; border: none; background: transparent; color: var(--text-sub); font-size: 18px; cursor: pointer; display: none; }
+
+    /* Category chips */
+    .chip-row { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 10px; scrollbar-width: none; -webkit-overflow-scrolling: touch; min-width: 0; }
+    .chip-row::-webkit-scrollbar { display: none; }
+    .chip { flex: 0 0 auto; min-height: 36px; padding: 0 13px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text-sub); font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+    .chip.active { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+    .chip .cnt { font-size: 11px; opacity: 0.78; }
+
+    /* Stats bar */
+    .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 13px; padding: 10px 12px; }
+    .stat-label { font-size: 11px; color: var(--text-sub); font-weight: 600; }
+    .stat-val { font-size: 19px; font-weight: 800; margin-top: 2px; letter-spacing: -0.02em; }
+
+    /* Note list */
+    .note-list { display: flex; flex-direction: column; gap: 10px; }
+    .note-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 15px; cursor: pointer; transition: transform 0.08s ease; }
+    .note-card:active { transform: scale(0.99); }
+    .note-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+    .note-title { font-size: 16px; font-weight: 700; line-height: 1.35; margin: 0; word-break: break-word; }
+    .note-badges { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; flex-wrap: wrap; }
+    .cat-badge { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+    @media (prefers-color-scheme: dark) { .cat-badge { color: #B8C7DA; } }
+    .pin-badge { font-size: 11px; font-weight: 700; color: var(--star); }
+    .note-excerpt { font-size: 14px; color: var(--text-sub); line-height: 1.48; margin: 6px 0 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-wrap; word-break: break-word; }
+    .note-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; font-size: 12px; color: var(--text-sub); flex-wrap: wrap; }
+    .verse-list { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 8px; }
+    .verse-tag { font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 7px; background: var(--surface-2); color: var(--text); }
+
+    .empty { background: var(--surface); border: 1px dashed var(--border); border-radius: var(--radius); padding: 32px 16px; text-align: center; color: var(--text-sub); }
+    .empty p { margin: 6px 0 14px; font-size: 14px; }
+
+    /* Editor / Sheet */
+    .overlay { position: fixed; inset: 0; background: var(--bg); z-index: 40; display: none; flex-direction: column; }
+    .overlay.open { display: flex; }
+    .editor-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: calc(10px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 10px calc(14px + env(safe-area-inset-left)); background: var(--surface); border-bottom: 1px solid var(--border); }
+    .editor-body { flex: 1; overflow-y: auto; padding: 14px calc(14px + env(safe-area-inset-right)) calc(32px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left)); max-width: 720px; width: 100%; margin: 0 auto; }
+    .field-label { font-size: 12px; font-weight: 700; color: var(--text-sub); margin: 12px 0 5px; display: block; }
+    .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .input, .select, .textarea { width: 100%; border-radius: 11px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 16px; font-family: inherit; padding: 10px 12px; }
+    .input, .select { min-height: 44px; }
+    .textarea { min-height: 220px; line-height: 1.62; resize: vertical; }
+    .input:focus, .select:focus, .textarea:focus { outline: 2px solid var(--accent); border-color: transparent; }
+
+    .inline-add { display: flex; gap: 8px; }
+    .inline-add .input { flex: 1; }
+    .verse-edit-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+    .verse-pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 13px; font-weight: 600; }
+    @media (prefers-color-scheme: dark) { .verse-pill { color: #B8C7DA; } }
+    .verse-pill button { border: none; background: transparent; color: inherit; font-size: 15px; cursor: pointer; padding: 0 2px; }
+
+    .todo-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border); margin-top: 6px; }
+    .todo-item input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--accent); flex-shrink: 0; }
+    .todo-text { flex: 1; font-size: 15px; line-height: 1.35; word-break: break-word; }
+    .todo-text.done { text-decoration: line-through; color: var(--text-sub); }
+    .todo-del { border: none; background: transparent; color: var(--text-sub); font-size: 17px; cursor: pointer; padding: 4px 6px; }
+
+    .confirm-bar { margin-top: 12px; padding: 12px; border-radius: 12px; background: var(--danger-soft); border: 1px solid var(--danger); display: none; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .confirm-bar.show { display: flex; }
+    .confirm-bar span { font-size: 13px; font-weight: 600; color: var(--danger); }
+
+    /* Settings sheet */
+    .card-box { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; margin-bottom: 12px; }
+    .card-box h3 { margin: 0 0 6px; font-size: 15px; }
+    .card-box p { margin: 0 0 12px; font-size: 13px; color: var(--text-sub); line-height: 1.5; }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    /* Toast */
+    .toast { position: fixed; left: 50%; bottom: calc(34px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: #181C22; color: #FFFFFF; padding: 10px 16px; border-radius: 999px; font-size: 13px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 60; white-space: nowrap; }
+    .toast.show { opacity: 0.96; }
+
+    /* FAB */
+    .fab { position: fixed; right: calc(16px + env(safe-area-inset-right)); bottom: calc(22px + env(safe-area-inset-bottom)); min-height: 50px; padding: 0 18px; border-radius: 999px; border: none; background: var(--accent); color: var(--accent-text); font-size: 15px; font-weight: 700; box-shadow: 0 8px 22px rgba(20, 28, 40, 0.24); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; z-index: 20; }
+    .fab:active { transform: scale(0.96); }
+
+    .footer { text-align: center; font-size: 12px; color: var(--text-sub); margin-top: 22px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div>
+          <h1 class="brand-title">JW Notes</h1>
+          <div class="brand-sub">집회·연설 메모 · 개인 성경 연구 노트</div>
+        </div>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button class="icon-btn" id="pinFilterBtn" title="고정 노트만 보기" aria-label="고정 노트만 보기">★</button>
+        <button class="icon-btn" id="settingsBtn" title="백업 및 설정" aria-label="백업 및 설정">⚙</button>
+      </div>
+    </header>
+
+    <div class="search-wrap">
+      <input class="search-input" id="searchInput" type="search" placeholder="제목, 내용, 성구(예: 시 119:9) 검색">
+      <button class="search-clear" id="searchClear" aria-label="검색어 지우기">×</button>
+    </div>
+
+    <div class="chip-row" id="catRow"></div>
+
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-label">전체 노트</div>
+        <div class="stat-val" id="statTotal">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">고정 노트</div>
+        <div class="stat-val" id="statPinned">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">이번 달 작성</div>
+        <div class="stat-val" id="statMonth">0</div>
+      </div>
+    </div>
+
+    <main id="noteList" class="note-list"></main>
+
+    <footer class="footer">제작 · 전윤상</footer>
+  </div>
+
+  <button class="fab" id="newNoteFab">＋ 새 노트</button>
+
+  <!-- Editor Overlay -->
+  <div class="overlay" id="editorOverlay" aria-hidden="true">
+    <div class="editor-head">
+      <button class="ghost-btn" id="closeEditorBtn">닫기</button>
+      <div style="display:flex; gap:6px; align-items:center;">
+        <button class="icon-btn" id="pinToggleBtn" title="고정" aria-label="고정">☆</button>
+        <button class="primary-btn" id="saveNoteBtn" style="min-height:40px; padding:0 16px;">저장</button>
+      </div>
+    </div>
+    <div class="editor-body">
+      <div class="field-row">
+        <div>
+          <label class="field-label" for="noteCategory">분류</label>
+          <select class="select" id="noteCategory"></select>
+        </div>
+        <div>
+          <label class="field-label" for="noteDate">날짜</label>
+          <input class="input" id="noteDate" type="date">
+        </div>
+      </div>
+
+      <div class="btn-row" style="margin-top:8px;">
+        <button class="ghost-btn" id="applyTemplateBtn" type="button" style="font-size:13px; min-height:36px;">이 분류 템플릿 채우기</button>
+        <button class="ghost-btn" id="exportNoteBtn" type="button" style="font-size:13px; min-height:36px;">TXT로 저장</button>
+      </div>
+
+      <label class="field-label" for="noteTitle">제목</label>
+      <input class="input" id="noteTitle" type="text" placeholder="예: 평일 집회 메모, 주간 연설 개요">
+
+      <label class="field-label" for="noteContent">내용</label>
+      <textarea class="textarea" id="noteContent" placeholder="집회 요점, 인상 깊은 질문, 개인 연구 내용을 자유롭게 적어 보세요."></textarea>
+
+      <label class="field-label">성구 태그</label>
+      <div class="inline-add">
+        <input class="input" id="verseInput" type="text" placeholder="예: 시 119:9, 마 20:28">
+        <button class="ghost-btn" id="addVerseBtn" type="button" style="min-height:44px; padding:0 14px;">추가</button>
+      </div>
+      <div class="verse-edit-row" id="verseList"></div>
+
+      <label class="field-label">적용 · 할 일 체크리스트</label>
+      <div class="inline-add">
+        <input class="input" id="todoInput" type="text" placeholder="예: 봉사 때 사용할 질문 준비">
+        <button class="ghost-btn" id="addTodoBtn" type="button" style="min-height:44px; padding:0 14px;">추가</button>
+      </div>
+      <div id="todoList"></div>
+
+      <div style="margin-top:22px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <span id="noteUpdatedInfo" style="font-size:12px; color:var(--text-sub);"></span>
+        <button class="danger-btn" id="deleteNoteBtn" type="button" style="display:none;">삭제</button>
+      </div>
+
+      <div class="confirm-bar" id="deleteConfirmBar">
+        <span>이 노트를 삭제할까요?</span>
+        <div style="display:flex; gap:6px;">
+          <button class="ghost-btn" id="cancelDeleteBtn" type="button" style="min-height:36px;">취소</button>
+          <button class="danger-btn" id="confirmDeleteBtn" type="button" style="min-height:36px;">삭제</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings / Backup Overlay -->
+  <div class="overlay" id="settingsOverlay" aria-hidden="true">
+    <div class="editor-head">
+      <button class="ghost-btn" id="closeSettingsBtn">닫기</button>
+      <strong style="font-size:16px;">백업 및 관리</strong>
+      <div style="width:52px;"></div>
+    </div>
+    <div class="editor-body">
+      <div class="card-box">
+        <h3>데이터 백업 저장</h3>
+        <p>모든 노트를 JSON 파일로 내려받아 두거나 GitHub 웹앱과 피클 앱 사이에서 옮길 수 있어요.</p>
+        <div class="btn-row">
+          <button class="primary-btn" id="backupExportBtn" type="button">백업 저장 (.json)</button>
+        </div>
+      </div>
+
+      <div class="card-box">
+        <h3>백업 불러오기</h3>
+        <p>저장해 둔 백업 파일을 고르면 기존 노트를 유지하면서 새 노트를 병합하거나 덮어쓸 수 있어요.</p>
+        <input type="file" id="backupFileInput" accept=".json,application/json" style="display:none;">
+        <div class="btn-row">
+          <button class="ghost-btn" id="backupImportBtn" type="button">파일 선택해서 복원</button>
+        </div>
+        <div class="confirm-bar" id="backupConfirmBar">
+          <span id="backupConfirmText"></span>
+          <div style="display:flex; gap:6px;">
+            <button class="ghost-btn" id="backupCancelBtn" type="button" style="min-height:36px;">취소</button>
+            <button class="primary-btn" id="backupApplyBtn" type="button" style="min-height:36px;">병합 복원</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-box">
+        <h3>안내</h3>
+        <p>노트는 항목별로 기기에 자동 저장됩니다. 긴 노트는 길게 눌러 복사하거나 노트 안의 <strong>TXT로 저장</strong>으로 내보내실 수 있어요.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (function () {
+      const KEY_PREFIX = 'jwnotes_item:';
+      const CATEGORIES = [
+        { id: 'midweek', label: '평일 집회' },
+        { id: 'weekend', label: '주말 집회' },
+        { id: 'study', label: '개인 연구' },
+        { id: 'talk', label: '연설·임명' },
+        { id: 'convention', label: '대회' },
+        { id: 'memo', label: '자유 메모' }
+      ];
+      const TEMPLATES = {
+        midweek: '[성경의 보물]\n- 인상 깊은 점:\n- 영적 보물:\n\n[야외 봉사에 힘쓰십시오]\n- 기억할 표현:\n\n[그리스도인 생활]\n- 적용할 점:\n\n[회중 성경 연구]\n- 핵심 요점:',
+        weekend: '[공개 강연]\n- 주제:\n- 연사:\n- 주요 성구:\n- 핵심 교훈:\n\n[파수대 연구]\n- 기억할 문장:\n- 내가 할 수 있는 적용:',
+        study: '[연구 질문]\n\n[조사한 내용]\n\n[관련 성구]\n\n[적용 / 결론]',
+        talk: '[임명 / 주제]\n- 배정 시간:\n\n[도입]\n\n[본론 요점]\n1.\n2.\n3.\n\n[결론 / 적용]',
+        convention: '[세션]\n- 연사:\n- 주제:\n\n[기억하고 싶은 교훈]\n\n[적용할 목표]',
+        memo: ''
+      };
+
+      let activeCat = 'all';
+      let pinOnly = false;
+      let searchQuery = '';
+      let editingId = null;
+      let draftPinned = false;
+      let draftVerses = [];
+      let draftTodos = [];
+      let pendingBackupNotes = null;
+
+      const $ = id => document.getElementById(id);
+
+      function showToast(msg) {
+        const el = $('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => el.classList.remove('show'), 2200);
+      }
+
+      function todayStr() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+
+      function genId() {
+        return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+      }
+
+      function catLabel(id) {
+        const found = CATEGORIES.find(c => c.id === id);
+        return found ? found.label : '자유 메모';
+      }
+
+      function loadAllNotes() {
+        const items = [];
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k && k.startsWith(KEY_PREFIX)) {
+            try {
+              const obj = JSON.parse(localStorage.getItem(k));
+              if (obj && obj.id) items.push(obj);
+            } catch (e) {}
+          }
+        }
+        items.sort((a, b) => {
+          if (!!a.pinned !== !!b.pinned) return a.pinned ? -1 : 1;
+          return (b.updatedAt || 0) - (a.updatedAt || 0);
+        });
+        return items;
+      }
+
+      function saveNoteObj(obj) {
+        localStorage.setItem(KEY_PREFIX + obj.id, JSON.stringify(obj));
+      }
+
+      function deleteNoteById(id) {
+        localStorage.removeItem(KEY_PREFIX + id);
+      }
+
+      function ensureWelcomeNote() {
+        const existing = loadAllNotes();
+        if (existing.length > 0) return;
+        const alreadyInit = localStorage.getItem('jwnotes_initialized');
+        if (alreadyInit) return;
+        const welcome = {
+          id: genId(),
+          category: 'study',
+          date: todayStr(),
+          title: 'JW Notes 사용 안내',
+          content: '집회 메모, 연설 개요, 개인 성경 연구 내용을 한곳에 차곡차곡 정리할 수 있어요.\n\n• 분류를 고르고 [이 분류 템플릿 채우기]를 누르면 기본 틀이 바로 들어와요.\n• 성구 태그를 달아 두면 검색창에서 성구로 바로 찾을 수 있어요.\n• 우측 상단 ⚙ 메뉴에서 JSON 백업 저장·불러오기를 지원해요.',
+          verses: ['시 119:9', '마 20:28'],
+          todos: [
+            { text: '이번 주 평일 집회 노트 새로 만들기', done: false },
+            { text: '개인 연구 주제 하나 적어 두기', done: false }
+          ],
+          pinned: true,
+          createdAt: Date.now(),
+          updatedAt: Date.now()
+        };
+        saveNoteObj(welcome);
+        localStorage.setItem('jwnotes_initialized', '1');
+      }
+
+      function escapeHtml(s) {
+        return String(s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+      }
+
+      function renderCategories(all) {
+        const counts = { all: all.length };
+        CATEGORIES.forEach(c => { counts[c.id] = 0; });
+        all.forEach(n => { counts[n.category] = (counts[n.category] || 0) + 1; });
+
+        const row = $('catRow');
+        const list = [{ id: 'all', label: '전체' }, ...CATEGORIES];
+        row.innerHTML = list.map(c =>
+          `<button class="chip ${activeCat === c.id ? 'active' : ''}" data-cat="${c.id}">${escapeHtml(c.label)}<span class="cnt">${counts[c.id] || 0}</span></button>`
+        ).join('');
+        row.querySelectorAll('.chip').forEach(btn => {
+          btn.onclick = () => {
+            activeCat = btn.dataset.cat;
+            render();
+          };
+        });
+      }
+
+      function render() {
+        const all = loadAllNotes();
+        renderCategories(all);
+
+        const ym = todayStr().slice(0, 7);
+        $('statTotal').textContent = String(all.length);
+        $('statPinned').textContent = String(all.filter(n => n.pinned).length);
+        $('statMonth').textContent = String(all.filter(n => String(n.date || '').startsWith(ym)).length);
+
+        const pfBtn = $('pinFilterBtn');
+        pfBtn.textContent = pinOnly ? '★' : '☆';
+        pfBtn.style.color = pinOnly ? 'var(--star)' : 'var(--text)';
+        pfBtn.style.borderColor = pinOnly ? 'var(--star)' : 'var(--border)';
+
+        const q = searchQuery.trim().toLowerCase();
+        const filtered = all.filter(n => {
+          if (activeCat !== 'all' && n.category !== activeCat) return false;
+          if (pinOnly && !n.pinned) return false;
+          if (!q) return true;
+          const hay = [
+            n.title,
+            n.content,
+            catLabel(n.category),
+            ...(Array.isArray(n.verses) ? n.verses : []),
+            ...(Array.isArray(n.todos) ? n.todos.map(t => t.text) : [])
+          ].join(' ').toLowerCase();
+          return hay.includes(q);
+        });
+
+        const container = $('noteList');
+        if (filtered.length === 0) {
+          container.innerHTML = `<div class="empty"><strong>조건에 맞는 노트가 없어요</strong><p>새 노트를 만들어 집회나 개인 연구를 정리해 보세요.</p><button class="primary-btn" id="emptyNewBtn" type="button">＋ 새 노트 작성</button></div>`;
+          const b = $('emptyNewBtn');
+          if (b) b.onclick = () => openEditor(null);
+          return;
+        }
+
+        container.innerHTML = filtered.map(n => {
+          const verses = Array.isArray(n.verses) ? n.verses : [];
+          const todos = Array.isArray(n.todos) ? n.todos : [];
+          const doneCnt = todos.filter(t => t.done).length;
+          return `<article class="note-card" data-id="${escapeHtml(n.id)}">
+            <div class="note-badges">
+              <span class="cat-badge">${escapeHtml(catLabel(n.category))}</span>
+              ${n.pinned ? '<span class="pin-badge">★ 고정</span>' : ''}
+            </div>
+            <div class="note-card-head">
+              <h2 class="note-title">${escapeHtml(n.title || '제목 없음')}</h2>
+            </div>
+            ${n.content ? `<p class="note-excerpt">${escapeHtml(n.content)}</p>` : ''}
+            ${verses.length ? `<div class="verse-list">${verses.map(v => `<span class="verse-tag">${escapeHtml(v)}</span>`).join('')}</div>` : ''}
+            <div class="note-meta">
+              <span>${escapeHtml(n.date || '')}</span>
+              ${todos.length ? `<span>체크 ${doneCnt}/${todos.length}</span>` : ''}
+            </div>
+          </article>`;
+        }).join('');
+
+        container.querySelectorAll('.note-card').forEach(card => {
+          card.onclick = () => openEditor(card.dataset.id);
+        });
+      }
+
+      function renderEditorVerses() {
+        const el = $('verseList');
+        el.innerHTML = draftVerses.map((v, idx) =>
+          `<span class="verse-pill">${escapeHtml(v)}<button type="button" data-idx="${idx}" aria-label="성구 삭제">×</button></span>`
+        ).join('');
+        el.querySelectorAll('button').forEach(btn => {
+          btn.onclick = () => {
+            draftVerses.splice(Number(btn.dataset.idx), 1);
+            renderEditorVerses();
+          };
+        });
+      }
+
+      function renderEditorTodos() {
+        const el = $('todoList');
+        el.innerHTML = draftTodos.map((t, idx) =>
+          `<div class="todo-item">
+            <input type="checkbox" data-idx="${idx}" ${t.done ? 'checked' : ''}>
+            <span class="todo-text ${t.done ? 'done' : ''}">${escapeHtml(t.text)}</span>
+            <button type="button" class="todo-del" data-del="${idx}" aria-label="할 일 삭제">×</button>
+          </div>`
+        ).join('');
+        el.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+          cb.onchange = () => {
+            draftTodos[Number(cb.dataset.idx)].done = cb.checked;
+            renderEditorTodos();
+          };
+        });
+        el.querySelectorAll('.todo-del').forEach(btn => {
+          btn.onclick = () => {
+            draftTodos.splice(Number(btn.dataset.del), 1);
+            renderEditorTodos();
+          };
+        });
+      }
+
+      function updatePinBtn() {
+        const btn = $('pinToggleBtn');
+        btn.textContent = draftPinned ? '★' : '☆';
+        btn.style.color = draftPinned ? 'var(--star)' : 'var(--text)';
+        btn.style.borderColor = draftPinned ? 'var(--star)' : 'var(--border)';
+      }
+
+      function openEditor(id) {
+        editingId = id;
+        $('deleteConfirmBar').classList.remove('show');
+        const all = loadAllNotes();
+        const found = id ? all.find(n => n.id === id) : null;
+
+        if (found) {
+          $('noteCategory').value = found.category || 'memo';
+          $('noteDate').value = found.date || todayStr();
+          $('noteTitle').value = found.title || '';
+          $('noteContent').value = found.content || '';
+          draftPinned = !!found.pinned;
+          draftVerses = Array.isArray(found.verses) ? [...found.verses] : [];
+          draftTodos = Array.isArray(found.todos) ? found.todos.map(t => ({ text: t.text, done: !!t.done })) : [];
+          $('deleteNoteBtn').style.display = 'inline-flex';
+          const dt = found.updatedAt ? new Date(found.updatedAt) : null;
+          $('noteUpdatedInfo').textContent = dt ? `최근 수정: ${dt.toLocaleDateString('ko-KR')} ${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}` : '';
+        } else {
+          $('noteCategory').value = activeCat !== 'all' ? activeCat : 'midweek';
+          $('noteDate').value = todayStr();
+          $('noteTitle').value = '';
+          $('noteContent').value = '';
+          draftPinned = false;
+          draftVerses = [];
+          draftTodos = [];
+          $('deleteNoteBtn').style.display = 'none';
+          $('noteUpdatedInfo').textContent = '새 노트';
+        }
+        updatePinBtn();
+        renderEditorVerses();
+        renderEditorTodos();
+        $('editorOverlay').classList.add('open');
+        $('editorOverlay').setAttribute('aria-hidden', 'false');
+      }
+
+      function closeEditor() {
+        $('editorOverlay').classList.remove('open');
+        $('editorOverlay').setAttribute('aria-hidden', 'true');
+      }
+
+      function saveCurrentNote() {
+        const title = $('noteTitle').value.trim();
+        const content = $('noteContent').value.trim();
+        if (!title && !content && draftVerses.length === 0 && draftTodos.length === 0) {
+          showToast('제목이나 내용을 입력해 주세요.');
+          return;
+        }
+        const now = Date.now();
+        const obj = {
+          id: editingId || genId(),
+          category: $('noteCategory').value || 'memo',
+          date: $('noteDate').value || todayStr(),
+          title: title || `${catLabel($('noteCategory').value)} 메모`,
+          content,
+          verses: draftVerses,
+          todos: draftTodos,
+          pinned: draftPinned,
+          createdAt: editingId ? (loadAllNotes().find(n => n.id === editingId)?.createdAt || now) : now,
+          updatedAt: now
+        };
+        saveNoteObj(obj);
+        localStorage.setItem('jwnotes_initialized', '1');
+        closeEditor();
+        render();
+        showToast('저장했어요!');
+      }
+
+      function downloadFile(filename, text, mime) {
+        const blob = new Blob([text], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      function init() {
+        $('noteCategory').innerHTML = CATEGORIES.map(c => `<option value="${c.id}">${escapeHtml(c.label)}</option>`).join('');
+        ensureWelcomeNote();
+        render();
+
+        $('searchInput').oninput = e => {
+          searchQuery = e.target.value;
+          $('searchClear').style.display = searchQuery ? 'block' : 'none';
+          render();
+        };
+        $('searchClear').onclick = () => {
+          searchQuery = '';
+          $('searchInput').value = '';
+          $('searchClear').style.display = 'none';
+          render();
+        };
+        $('pinFilterBtn').onclick = () => { pinOnly = !pinOnly; render(); };
+        $('newNoteFab').onclick = () => openEditor(null);
+        $('closeEditorBtn').onclick = closeEditor;
+        $('pinToggleBtn').onclick = () => { draftPinned = !draftPinned; updatePinBtn(); };
+        $('saveNoteBtn').onclick = saveCurrentNote;
+
+        $('applyTemplateBtn').onclick = () => {
+          const cat = $('noteCategory').value;
+          const tpl = TEMPLATES[cat] || '';
+          if (!tpl) { showToast('자유 메모는 별도 템플릿이 없어요.'); return; }
+          const cur = $('noteContent').value.trim();
+          $('noteContent').value = cur ? `${cur}\n\n${tpl}` : tpl;
+          showToast(`${catLabel(cat)} 템플릿을 채웠어요.`);
+        };
+
+        $('exportNoteBtn').onclick = () => {
+          const title = $('noteTitle').value.trim() || catLabel($('noteCategory').value);
+          const lines = [
+            title,
+            `분류: ${catLabel($('noteCategory').value)} | 날짜: ${$('noteDate').value || todayStr()}`,
+            draftVerses.length ? `성구: ${draftVerses.join(', ')}` : '',
+            '',
+            $('noteContent').value.trim(),
+            draftTodos.length ? '\n[체크리스트]\n' + draftTodos.map(t => `${t.done ? '☑' : '☐'} ${t.text}`).join('\n') : ''
+          ].filter((v, i) => v !== '' || i === 3).join('\n');
+          downloadFile(`${title.replace(/[\\/:*?"<>|]/g, '_')}.txt`, lines, 'text/plain;charset=utf-8');
+        };
+
+        $('addVerseBtn').onclick = () => {
+          const raw = $('verseInput').value.trim();
+          if (!raw) return;
+          raw.split(',').map(s => s.trim()).filter(Boolean).forEach(v => {
+            if (!draftVerses.includes(v)) draftVerses.push(v);
+          });
+          $('verseInput').value = '';
+          renderEditorVerses();
+        };
+        $('verseInput').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('addVerseBtn').click(); } };
+
+        $('addTodoBtn').onclick = () => {
+          const txt = $('todoInput').value.trim();
+          if (!txt) return;
+          draftTodos.push({ text: txt, done: false });
+          $('todoInput').value = '';
+          renderEditorTodos();
+        };
+        $('todoInput').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('addTodoBtn').click(); } };
+
+        $('deleteNoteBtn').onclick = () => { $('deleteConfirmBar').classList.add('show'); };
+        $('cancelDeleteBtn').onclick = () => { $('deleteConfirmBar').classList.remove('show'); };
+        $('confirmDeleteBtn').onclick = () => {
+          if (editingId) { deleteNoteById(editingId); }
+          closeEditor();
+          render();
+          showToast('노트를 삭제했어요.');
+        };
+
+        // Settings & Backup
+        $('settingsBtn').onclick = () => {
+          $('backupConfirmBar').classList.remove('show');
+          $('settingsOverlay').classList.add('open');
+          $('settingsOverlay').setAttribute('aria-hidden', 'false');
+        };
+        $('closeSettingsBtn').onclick = () => {
+          $('settingsOverlay').classList.remove('open');
+          $('settingsOverlay').setAttribute('aria-hidden', 'true');
+        };
+        $('backupExportBtn').onclick = () => {
+          const data = { app: 'JW Notes', exportedAt: new Date().toISOString(), notes: loadAllNotes() };
+          downloadFile(`JW-Notes-백업-${todayStr()}.json`, JSON.stringify(data, null, 2), 'application/json;charset=utf-8');
+          showToast('백업 파일을 저장했어요.');
+        };
+        $('backupImportBtn').onclick = () => $('backupFileInput').click();
+        $('backupFileInput').onchange = e => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const json = JSON.parse(String(reader.result || '{}'));
+              const arr = Array.isArray(json.notes) ? json.notes : (Array.isArray(json) ? json : []);
+              if (!arr.length) { showToast('노트가 없는 파일이에요.'); return; }
+              pendingBackupNotes = arr;
+              $('backupConfirmText').textContent = `${arr.length}개 노트를 병합 복원할까요?`;
+              $('backupConfirmBar').classList.add('show');
+            } catch (err) {
+              showToast('JSON 형식이 올바르지 않아요.');
+            }
+          };
+          reader.readAsText(file, 'utf-8');
+          e.target.value = '';
+        };
+        $('backupCancelBtn').onclick = () => {
+          pendingBackupNotes = null;
+          $('backupConfirmBar').classList.remove('show');
+        };
+        $('backupApplyBtn').onclick = () => {
+          if (!pendingBackupNotes) return;
+          pendingBackupNotes.forEach(n => {
+            if (n && n.id) saveNoteObj(n);
+          });
+          localStorage.setItem('jwnotes_initialized', '1');
+          const cnt = pendingBackupNotes.length;
+          pendingBackupNotes = null;
+          $('backupConfirmBar').classList.remove('show');
+          render();
+          showToast(`${cnt}개 노트를 복원했어요!`);
+        };
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
