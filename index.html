@@ -681,6 +681,16 @@
           const newTitle = [data.title, data.subtitle].filter(Boolean).join(' · ');
           if (newTitle) $('noteTitle').value = newTitle.slice(0, 120);
           draftBlocks = Array.isArray(data.blocks) ? data.blocks.map(b => ({ ...b })) : [];
+          if (mode === 'weekend' && !draftBlocks.some(b => b.text === '공개 강연')) {
+            draftBlocks = [
+              { type: 'section', text: '공개 강연' },
+              { type: 'item', text: '강연 번호 · 제목 / 연사 · 회중', note: '' },
+              { type: 'item', text: '주요 성구 · 핵심 요점', note: '' },
+              { type: 'item', text: '적용 · 인상 깊은 내용', note: '' },
+              { type: 'section', text: '파수대 연구' },
+              ...draftBlocks
+            ];
+          }
           draftSourceUrl = data.sourceUrl || '';
           blocksMode = draftBlocks.length > 0;
           $('noteContent').value = blocksToText(draftBlocks);
