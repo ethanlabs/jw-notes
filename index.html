@@ -107,9 +107,14 @@
     .editor-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: calc(10px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 10px calc(14px + env(safe-area-inset-left)); background: var(--surface); border-bottom: 1px solid var(--border); }
     .editor-body { flex: 1; overflow-y: auto; padding: 14px calc(14px + env(safe-area-inset-right)) calc(32px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left)); max-width: 720px; width: 100%; margin: 0 auto; }
     .field-label { font-size: 12px; font-weight: 700; color: var(--text-sub); margin: 12px 0 5px; display: block; }
-    .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .input, .select, .textarea { width: 100%; border-radius: 11px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 16px; font-family: inherit; padding: 10px 12px; }
-    .input, .select { min-height: 44px; }
+    .field-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+    .field-row > div { min-width: 0; }
+    .input, .select, .textarea { width: 100%; max-width: 100%; min-width: 0; border-radius: 11px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 16px; font-family: inherit; padding: 10px 12px; display: block; }
+    .input, .select { height: 46px; line-height: 24px; }
+    select.select { -webkit-appearance: none; appearance: none; padding-right: 32px; background-image: linear-gradient(45deg, transparent 50%, var(--text-sub) 50%), linear-gradient(135deg, var(--text-sub) 50%, transparent 50%); background-position: calc(100% - 17px) calc(50% - 1px), calc(100% - 12px) calc(50% - 1px); background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; }
+    input[type="date"].input { -webkit-appearance: none; appearance: none; padding: 0 12px; line-height: 44px; text-align: left; }
+    input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin: 0; line-height: 44px; height: 44px; }
+    .editor-body { overflow-x: hidden; }
     .textarea { min-height: 220px; line-height: 1.62; resize: vertical; }
     .input:focus, .select:focus, .textarea:focus { outline: 2px solid var(--accent); border-color: transparent; }
 
